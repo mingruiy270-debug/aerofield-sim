@@ -711,6 +711,17 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
   const ui={acks:new Set(),selected:-1,speed:1,options:false,playing:false,rate:4}
   let dispose=false,raf,stamp=performance.now(),previous='',lastLeg='',alarm=0,drift=0,drag=null,redraw=true
   const bind=(el,event,fn,options={})=>el.addEventListener(event,fn,{...options,signal:abort.signal})
+  const releaseInput=()=>{
+    drag=null
+    touch?.reset()
+    controls?.reset()
+  }
+  bind(window,'blur',releaseInput)
+  bind(document,'visibilitychange',()=>{
+    if(document.hidden)releaseInput()
+    // Only the mock exam counts time spent outside the application.
+    if(!exam)stamp=performance.now()
+  })
   const refresh=()=>{
     side.innerHTML=panel(m,ui,exam)
     redraw=true
@@ -928,12 +939,12 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     redraw=true
   },{passive:false})
   bind(canvas,'pointerdown',e=>{
-    if(m.phase==='blind'||e.button!==0)return
+    if(m.phase==='blind'||e.button!==0||drag)return
     canvas.setPointerCapture(e.pointerId)
     const [x,y]=coords(e),p=map.point(x,y)
     const i=m.route.findIndex((q,j)=>range(q,p)*map.scale<17&&
       (m.phase==='plan'||m.phase==='modify'&&j===2&&m.task.opt.fix===2))
-    drag={x,y,i:ui.ruler?-1:i,origin:{x:map.x,n:map.n},moved:false}
+    drag={pointer:e.pointerId,x,y,i:ui.ruler?-1:i,origin:{x:map.x,n:map.n},moved:false}
   })
   bind(canvas,'pointermove',e=>{
     const [x,y]=coords(e),p=map.point(x,y)
@@ -941,7 +952,7 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     if(ui.ruler)redraw=true
     if(m.phase==='plan'||m.phase==='modify')
       label.textContent='E '+Math.round(p.x)+' m　 N '+Math.round(p.n)+' m　 距 H '+range(p).toFixed(1)+' m'
-    if(!drag)return
+    if(drag?.pointer!==e.pointerId)return
     const dx=x-drag.x,dy=y-drag.y
     if(!drag.moved&&Math.hypot(dx,dy)<4)return
     drag.moved=true
@@ -956,9 +967,11 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     }
     redraw=true
   })
-  bind(canvas,'pointercancel',()=>{drag=null})
+  const cancelDrag=e=>{if(drag?.pointer===e.pointerId)drag=null}
+  bind(canvas,'pointercancel',cancelDrag)
+  bind(canvas,'lostpointercapture',cancelDrag)
   bind(canvas,'pointerup',e=>{
-    if(!drag)return
+    if(drag?.pointer!==e.pointerId)return
     const {moved,i}=drag
     drag=null
     if(moved){if(i>=0)refresh();return}
@@ -986,7 +999,7 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
   const display=(el,value)=>{if(el.textContent!==value)el.textContent=value}
   const loop=now=>{
     if(dispose)return
-    const dt=Math.max(0,(now-stamp)/1000)
+    const dt=!exam&&document.hidden?0:Math.max(0,(now-stamp)/1000)
     stamp=now
     if(confirm.hidden||exam) {
       m.tick(dt)

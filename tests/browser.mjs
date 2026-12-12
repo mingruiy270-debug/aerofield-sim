@@ -30,9 +30,10 @@ const zoom=()=>p.locator('#camera').evaluate(el=>Number(el.dataset.zoom))
 try{
   const gameURL=pathToFileURL('dist/index.html').href
   for(const file of ['index.html','src/index.html']){
-    await p.goto(pathToFileURL(file).href,{waitUntil:'commit'})
-    await p.waitForURL(gameURL)
+    const location=pathToFileURL(file).href
+    await p.goto(location)
     await p.locator('#home').waitFor()
+    assert.equal(p.url(),location)
     assert.equal(await p.isVisible('#loading'),false)
     assert.equal(await p.locator('#world').evaluate(c=>getComputedStyle(c).position),'fixed')
     console.log(file,'opened the bundled menu')

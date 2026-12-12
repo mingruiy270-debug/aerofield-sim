@@ -10,6 +10,7 @@
 <body>
 <canvas id="world" aria-label="无人机三维训练场"></canvas>
 <div id="loading"><div class="mono">AERO FIELD</div><strong>正在准备飞行场地</strong><i></i><small>制作者 · Yang</small></div>
+<noscript><style>#loading strong,#loading i{display:none}</style><p class="startIssue">当前预览无法运行游戏脚本。请先将完整 HTML 保存到本机，再用允许 JavaScript 的 Chrome 或 Edge 打开。</p></noscript>
 <section id="home" hidden>
   <header class="bar">
     <div class="brand">
@@ -68,5 +69,18 @@
 <div id="modal" hidden><article id="dialog" role="dialog" aria-modal="true"></article></div>
 <div id="station" hidden></div>
 <div id="toast" hidden></div>
+<script>
+// Remain useful if a transfer was truncated or the browser cannot parse the bundle.
+(function(){
+  var loader=document.getElementById('loading')
+  function incomplete(){
+    if(!loader.hidden&&!loader.querySelector('.startIssue')){
+      loader.innerHTML='<strong>游戏未能启动</strong><p class="startIssue">请检查文件是否完整（约 4.5 MiB），并将 HTML 保存到本机，用开启硬件加速的新版 Chrome 或 Edge 打开。如果文件传输中断，请重新复制。</p>'
+    }
+  }
+  function loaded(){if(!loader.hidden&&loader.querySelector('i'))incomplete()}
+  window.addEventListener('DOMContentLoaded',loaded,{once:true})
+})();
+</script>
 <!--GAME-->
 </body></html>

@@ -20,8 +20,14 @@ try{
     console.log(name)
   }
   const size=async(width,height)=>{await p.setViewportSize({width,height});await wait(280)}
-  await p.goto(pathToFileURL('dist/index.html').href)
+  // Use the same launch mode as the Android WebView, with the packaged asset.
+  await p.addInitScript(()=>{
+    const ua=navigator.userAgent
+    Object.defineProperty(navigator,'userAgent',{value:ua+' AeroFieldApp/1'})
+  })
+  await p.goto(pathToFileURL(process.env.GAME_FILE||'dist/index.html').href)
   await p.locator('#home').waitFor()
+  assert.equal(await p.isVisible('[data-act=screen]'),false)
   assert.match(await p.innerText('.maker'),/Yang/)
   await shot('menu');await size(390,844);await shot('portrait')
   await size(667,340);await shot('small');await size(844,390)
@@ -44,6 +50,15 @@ try{
   assert.deepEqual(await knobs(),[[50,50],[50,50]])
   const alt=Number(await p.locator('#telemetry b').first().textContent())
   console.log('height',alt);assert(alt>0.5)
+  await touch('touchStart',[left,right]);await wait(220)
+  await touch('touchCancel',[]);await wait(240)
+  assert.deepEqual(await knobs(),[[50,50],[50,50]])
+  await touch('touchStart',[left]);await wait(160)
+  await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await touch('touchEnd',[])
+  await p.locator('[data-act=resume]').waitFor()
+  await act('resume');await wait(250)
+  assert.deepEqual(await knobs(),[[50,50],[50,50]])
   await act('position');await wait(220);assert.equal(await p.textContent('#mode'),'GPS')
   await act('fine');await touch('touchStart',[stick(0,0,1)]);await wait(200)
   assert.equal((await knobs())[0][1],36);await touch('touchEnd',[])
@@ -59,7 +74,30 @@ try{
   await act('back');await p.tap('#sure');await act('back')
   await act('station');await shot('station')
   for(const el of await p.locator('.gs-check input').all())await el.tap()
-  await p.tap('[data-do="plan"]');await p.tap('[data-do="template"]')
+  await p.tap('[data-do="plan"]')
+  const timer=p.locator('.gs-time')
+  const hide=hidden=>p.evaluate(hidden=>{
+    if(hidden)Object.defineProperty(document,'hidden',{value:true,configurable:true})
+    else delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  },hidden)
+  await hide(true)
+  const paused=await timer.textContent()
+  await wait(1800)
+  assert.equal(await timer.textContent(),paused)
+  await hide(false);await wait(1350)
+  assert.notEqual(await timer.textContent(),paused)
+  const box=await p.locator('.gs-chart canvas').boundingBox()
+  const first={id:5,x:box.x+box.width*.4,y:box.y+box.height*.55}
+  const other={id:6,x:first.x+80,y:first.y-20}
+  await touch('touchStart',[first])
+  await touch('touchStart',[first,other])
+  await touch('touchMove',[first,{...other,x:other.x+34}])
+  await touch('touchEnd',[]);await wait(200)
+  assert.equal(await p.locator('.gs-node:enabled').count(),1)
+  await p.tap('[data-do="undo"]')
+  assert.equal(await p.locator('.gs-node:enabled').count(),0)
+  await p.tap('[data-do="template"]')
   await p.locator('.gs-node').nth(1).tap();await shot('plan')
   await size(390,844);await shot('portrait-plan')
   await p.tap('[data-do="exit"]');await p.tap('[data-do="leave"]')

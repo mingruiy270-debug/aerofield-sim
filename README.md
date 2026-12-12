@@ -8,11 +8,11 @@
 
 ## 直接运行
 
-**分享给别人**　电脑用户只需要 [dist/index.html](dist/index.html) 这一个文件。也可以直接转发[游戏网址](https://mingruiy270-debug.github.io/aerofield-sim/?v=yang-mobile)。无需发送工程目录或其他文件。个人设置和历史记录保存在各自的设备上。
+**电脑版分享**　只发一个文件即可。打包后推荐发送 `release/凌空飞行-Yang-电脑版.html`。从 GitHub 获取时请用[下载离线版 HTML](https://github.com/mingruiy270-debug/aerofield-sim/raw/refs/heads/main/dist/index.html)，保存文件后用 Chrome 或 Edge 打开。聊天软件的预览窗口可能无法运行脚本。
 
-**手机或平板**　网页支持横屏双杆、精调、双指缩放及安装到主屏幕。Android 可另行构建离线 APK，安装包不请求网络或设备权限。详见[手机使用与打包说明](docs/mobile.md)。
+**Android 手机版**　安装 `release/AeroField-Yang.apk`。默认横屏，支持双杆、精调和双指缩放，游戏已内置。详见[安卓使用与打包说明](docs/mobile.md)。分享目录由本地构建生成，APK 和签名材料均未提交到仓库。
 
-完整工程可双击根目录的 `index.html`，它和 `src/index.html` 都会自动打开 `dist/index.html`。单独下载或复制时只选 `dist/index.html`。旧版本中 `src/index.html` 是空模板，直接打开会停在白底的“正在准备飞行场地”。
+**换目录打不开时**　检查文件大小。旧版根目录与 `src` 下的入口只有几百字节，单独复制会找不到目标文件。新版根目录的 `index.html`、`src/index.html`、`dist/index.html` 和中文分享版都是约 4.47 MiB 的完整离线游戏，任选一份均可独立改名、移动，保留 `.html` 扩展名即可。
 
 双击 [dist/index.html](dist/index.html)，建议使用开启硬件加速、支持 WebGL 2 的桌面 Chrome 或 Edge。建议窗口至少 1280 × 720。可以只复制这个 HTML 到另一台电脑离线运行。无需 npm、账号、服务器或 CDN。浏览器可能在首次点击后才启用音效。设置、设备映射与近期记录保存在浏览器，移动文件、更换浏览器或清除站点数据后可能需要重新校准。
 
@@ -64,11 +64,12 @@
 npm ci
 npm run build
 npm test
+node tests/portable.mjs
 npm run smoke
 node tests/whole-exam.mjs
 ```
 
-浏览器测试使用本机已安装的 Chrome，另可用环境变量 BROWSER=msedge 运行 smoke。截图写入 tmp/qa 和 tmp/whole。构建读取 src/ 中的脚本、样式和 WebP，生成唯一的 dist/index.html。Three.js MIT 许可已内嵌，CC0 天空、草地及美术处理见[资源说明](docs/field.md)。参考项目仅供技术路线和表现形式研究，构建不读取示例目录。
+浏览器测试使用本机已安装的 Chrome，另可用环境变量 BROWSER=msedge 运行迁移测试和 smoke。截图写入 tmp/qa 和 tmp/whole。构建读取 src/ 下的 shell.html.in、脚本、样式和 WebP，生成 dist/index.html 并同步其余三份入口。请在模板和源码中修改游戏，重新构建会覆盖所有入口。Three.js MIT 许可已内嵌，CC0 天空、草地及美术处理见[资源说明](docs/field.md)。参考项目仅供技术路线和表现形式研究，构建不读取示例目录。
 
 | 模块 | 用途 |
 |---|---|

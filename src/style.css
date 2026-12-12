@@ -7,6 +7,8 @@ html,body{margin:0;height:100%;width:100%;overflow:hidden;background:var(--ink);
 #world{touch-action:none;cursor:grab}#world:active{cursor:grabbing}
 #loading{background:#0c1f29;display:grid;align-content:center;justify-items:center;gap:14px;z-index:10}
 #loading .mono{letter-spacing:.27em;color:var(--mint)}
+.startIssue{width:min(85vw,480px);text-align:center;line-height:1.8;color:#c2dced;white-space:normal;margin:0 auto}
+noscript .startIssue{position:fixed;z-index:11;top:62%;left:50%;transform:translateX(-50%)}
 #loading i{width:180px;height:2px;background:linear-gradient(90deg,#436073, var(--mint),#436073);background-size:300%;animation:load 1.5s linear infinite}
 @keyframes load{to{background-position:300%}}
 #home,#hud{pointer-events:none}
