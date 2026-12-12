@@ -112,3 +112,5 @@ kbd{font:600 13px/1.2 "Segoe UI",sans-serif;padding:2px 6px;border-radius:5px;ba
 .graph div{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
 .graph b,.graph small{font-size:14px;font-weight:400}.graph small{color:#b2cad7}
 .graph canvas{width:100%;cursor:crosshair}.body summary{cursor:pointer;color:#b9d7df}
+#camera[data-zoom]:not([data-zoom="1.00"])::after{content:attr(data-zoom) "×";color:var(--mint);font:14px Consolas,monospace}
+@media(max-width:720px){#camera[data-zoom]::after{display:none}}

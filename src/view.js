@@ -2,8 +2,9 @@ import * as T from 'three'
 import {createField} from './field.js'
 import {buildAircraft,batch} from './airframe.js'
 import {menuLens} from './lens.js'
+import {CameraRig} from './camera.js'
 import {R,pointAt,cones} from './exam.js'
-const V=T.Vector3, PI=Math.PI, TAU=2*PI
+const PI=Math.PI, TAU=2*PI
 function course(scene){
   const land=new T.Group(), markers=new T.Group()
   const mat=(color,opaque=true)=>new T.MeshStandardMaterial({color,transparent:!opaque,opacity:opaque?1:.83,roughness:.86})
@@ -69,7 +70,6 @@ function course(scene){
   scene.add(beacon,guide)
   return {beacon,guide}
 }
-export const views=['地面目视','跟随','机载','俯视']
 export class View{
   constructor(canvas){
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -83,24 +83,10 @@ export class View{
     this.trail.frustumCulled=false;this.scene.add(this.trail)
     this.trailN=0;this.trailBuf=new Float32Array(36001*3)
     geo.setAttribute('position',new T.BufferAttribute(this.trailBuf,3).setUsage(T.DynamicDrawUsage))
-    this.look=new V();this.desired=new V();this.view=0;this.drag=0;this.zoom=1;this.orbit=0;this.pitch=0
+    this.rig=new CameraRig(this.camera)
+    this.rig.connect(canvas)
     this.res=.98;this.resize()
     window.addEventListener('resize',()=>this.resize())
-    let held
-    canvas.addEventListener('pointerdown',e=>{held=e.pointerId;canvas.setPointerCapture(held)})
-    canvas.addEventListener('lostpointercapture',()=>held=null)
-    canvas.addEventListener('pointermove',e=>{
-      if(held!==e.pointerId)return
-      if(this.menu)this.drag-=e.movementX*.009
-      else if(this.view===1){
-        this.orbit-=e.movementX*.008
-        this.pitch=T.MathUtils.clamp(this.pitch+e.movementY*.007,-.25,1.1)
-      }
-    })
-    canvas.addEventListener('wheel',e=>{
-      if(this.menu)return
-      this.zoom=T.MathUtils.clamp(this.zoom*Math.exp(e.deltaY*.001),.44,1.9)
-    },{passive:true})
   }
   resize(){
     const ratio=this.quality==='low'?.73:this.quality==='high'?1.55:1.1
@@ -108,9 +94,6 @@ export class View{
     this.renderer.setPixelRatio(dpr*this.res)
     this.renderer.setSize(innerWidth,innerHeight,false)
     this.camera.aspect=innerWidth/innerHeight
-  }
-  changeView(index){
-    this.view=index;this.snap=true;this.zoom=1;this.orbit=0;this.pitch=0
   }
   resetPath(){this.trailN=0;this.trail.geometry.setDrawRange(0,0)}
   path(x,y,z){
@@ -121,12 +104,11 @@ export class View{
   }
   showPath(n=this.trailN){this.trail.geometry.setDrawRange(0,Math.min(n,this.trailN))}
   render(dt,time,state,f,wind,opts,judge,help=true){
-    const menu=this.menu=state==='home'
-    if(menu)f={pos:{x:0,y:.78+.029*Math.sin(time*1.4),z:0},yaw:PI+.21+this.drag+.076*Math.sin(time*.22),pitch:.026+.013*Math.sin(time*1.4),roll:.024*Math.cos(time),rpm:1580}
-    const {pos:{x,y,z},yaw}=f
+    const menu=state==='home'
+    if(menu)f={pos:{x:0,y:.78+.029*Math.sin(time*1.4),z:0},yaw:PI+.21+this.rig.azimuth+.076*Math.sin(time*.22),pitch:.026+.013*Math.sin(time*1.4),roll:.024*Math.cos(time),rpm:1580}
     if(opts.quality!==this.quality){this.quality=opts.quality;this.res=1;this.resize()}
     this.field.update(dt,time,wind,opts.weather,opts.quality,f.pos)
-    this.craft.update(f,dt);this.craft.root.visible=menu||this.view!==2
+    this.craft.update(f,dt);this.craft.root.visible=menu||this.rig.index!==2
     const {beacon,guide}=this.course
     const assists=!menu&&state!=='replay'&&help&&opts.guides&&judge?.phase==='eight'
     guide.visible=beacon.visible=assists
@@ -136,36 +118,8 @@ export class View{
       guide.position.y=p.y+.5
     }
     this.trail.visible=!menu&&(state==='replay'||(opts.path&&help))
-    const cam=this.camera,L=this.look, aim=this.desired, aspect=innerWidth/innerHeight
-    cam.clearViewOffset();cam.up.set(0,1,0)
-    aim.set(x,y+.5,z)
-    if(menu){
-      const far=Math.max(3.9,8.14/aspect)
-      cam.position.set(far*.16,1.08,far*.987)
-      cam.fov=36
-      L.set(0,1.16,0)
-      cam.setViewOffset(innerWidth,innerHeight,-innerWidth*(aspect>1.25?.152:.132),0,innerWidth,innerHeight)
-    }else{
-      if(this.view===0){
-        cam.position.set(0,1.68,opts.eye)
-        cam.fov=31*this.zoom; aim.y=Math.max(1.03,aim.y-.22)
-      }else if(this.view===1){
-        const a=this.orbit-yaw, d=5.25*this.zoom,h=this.pitch+.29
-        cam.position.set(x+Math.sin(a)*d*Math.cos(h),Math.max(.24,y+.53+d*Math.sin(h)),z+d*Math.cos(a)*Math.cos(h))
-        cam.fov=52
-      }else if(this.view===2){
-        cam.position.set(x,y+.56,z)
-        cam.rotation.set(-f.pitch-.19,-f.yaw,-f.roll,'YXZ');cam.fov=Math.min(110,78*this.zoom)
-      }else{
-        cam.position.set(x,y+25*this.zoom,z+.001)
-        cam.up.set(0,0,-1);cam.fov=51;L.copy(aim)
-      }
-      if(this.snap||this.view!==0)L.copy(aim)
-      else L.lerp(aim,1-Math.exp(-dt*8))
-      this.snap=false
-    }
-    if(menu||this.view!==2)cam.lookAt(L)
-    cam.updateProjectionMatrix()
+    const cam=this.camera
+    this.rig.update(dt,f,opts.eye,innerWidth,innerHeight)
     this.distance=cam.position.distanceTo(this.craft.root.position)
     if(menu&&opts.quality!=='low'){
       this.lens??=menuLens(this.renderer)

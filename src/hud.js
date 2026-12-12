@@ -1,6 +1,5 @@
 import {$,$$,formatTime,icon} from './icons.js'
 import {deg,phases,limits} from './exam.js'
-import {views} from './view.js'
 const TAU=Math.PI*2
 const clamp=n=>Math.min(1,Math.max(-1,n))
 const txt=(selector,s)=>{const el=$(selector);if(el.textContent!==s)el.textContent=s}
@@ -30,7 +29,8 @@ export class Hud{
     $('#hud').classList.toggle('replaying',replay)
     $('#playbar').hidden=!replay;$('#hotkeys').hidden=replay
     $('.status button').innerHTML=icon(replay?'close':'pause')
-    $('#hotkeys').innerHTML='<kbd>Shift</kbd> 精调 <kbd>C</kbd> 视角 <kbd>H</kbd> 仪表 '+(exam?'':'<kbd>R</kbd> 重飞 ')+'<kbd>Esc</kbd> 暂停'
+    $('#hotkeys').innerHTML='<kbd>Shift</kbd> 精调 '+(exam?'滚轮缩放 ':'<kbd>C</kbd> 视角　滚轮缩放 · 拖动环视 ')+'<kbd>V</kbd> 镜头复位 <kbd>H</kbd> 仪表 '+(exam?'':'<kbd>R</kbd> 重飞 ')+'<kbd>Esc</kbd> 暂停'
+    $('#camera').title=exam?'地面目视已锁定，滚轮缩放，单击滚轮复位':'C 切换视角，滚轮缩放，按住拖动环视，单击滚轮复位'
     this.touch={}
   }
   update(f,j,t,s,w,mode,view,name,frames,count,opts,minimal,replay,exam){
@@ -41,11 +41,14 @@ export class Hud{
     $('#telemetry').hidden=minimal;$('#hotkeys').hidden=minimal||replay
     $('#goal').hidden=minimal;$('#tape').hidden=minimal
     txt('#mode',mode);txt('#time',formatTime(t)); txt('#wind',windName(w))
-    if($('#camera').textContent!==views[view])$('#camera').innerHTML=icon('camera')+views[view]
+    const camera=$('#camera')
+    if(camera.textContent!==view.label)camera.innerHTML=icon('camera')+view.label
+    const zoom=view.zoom.toFixed(2)
+    if(camera.dataset.zoom!==zoom)camera.dataset.zoom=zoom
     const advice=exam?'仅地面目视 · 禁用水平位置修正':'W / S 升降，A / D 偏航。方向键控制俯仰和横滚。'
     let guide='',stats='',label=phases[phase],progress=0
     if(replay){
-      guide='按 C 切换观察视角，拖动进度条检查杆量与航迹。'
+      guide='滚轮缩放，拖动环视，双击复位。按 C 切换视角，拖动进度条检查杆量与航迹。'
       stats='俯仰 '+deg(f.pitch).toFixed(1)+'°　横滚 '+deg(f.roll).toFixed(1)+'°'
     }else{
       progress=j.progress

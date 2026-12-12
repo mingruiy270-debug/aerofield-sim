@@ -1,5 +1,6 @@
 import {$,$$,icon,initIcons,escape,formatTime} from './icons.js'
-import {View,views} from './view.js'
+import {View} from './view.js'
+import {views} from './camera.js'
 import {Flight} from './physics.js'
 import {Controls} from './controls.js'
 import {Judge,phases,limits} from './exam.js'
@@ -32,12 +33,15 @@ function weather(o,t=0){
 }
 function switchTo(s){
   state=s;controls.reset();closePanel()
+  view.rig.menu=s==='home'
+  view.rig.locked=s==='flight'&&kind==='exam'
+  view.rig.reset(0)
   $('#hud').hidden=!['flight','replay'].includes(s);$('#home').hidden=s!=='home';$('#station').hidden=s!=='station'
   $('#toast').hidden=true;minimal=false
   document.activeElement?.blur();last=performance.now();lastDraw=0;accum=0
 }
 function home(){
-  switchTo('home');view.changeView(0);view.resetPath();view.drag=0;record=null;replay=null
+  switchTo('home');view.resetPath();record=null;replay=null
   refreshHome()
 }
 function muteIcon(){
@@ -48,7 +52,7 @@ function refreshHome(){
   $('#spec').textContent='2.10 m 轴距  /  '+physics.mass.toFixed(1)+' kg 起飞质量'
   $('#conditions').innerHTML=icon('sun')+weatherNames[opts.weather]+'　'+icon('wind')+windName(weather(opts))
 }
-function resetKeys(){controls.reset();hud.touch={};accum=0;last=performance.now();document.activeElement?.blur()}
+function resetKeys(){view.rig.cancelDrag();controls.reset();hud.touch={};accum=0;last=performance.now();document.activeElement?.blur()}
 function unpause(){closePanel();resetKeys();controls.update(0,true)}
 function resume(){if(state==='flight'||state==='replay')unpause();else{closePanel();refreshHome()}}
 function showSettings(tab=0,after){
@@ -62,7 +66,7 @@ function ready(after){
 }
 function begin(k){
   if(!ready(state==='flight'&&judge.done?result:undefined))return
-  switchTo('flight');kind=k;sceneOpts={...opts};mode='ATTI'
+  kind=k;switchTo('flight');sceneOpts={...opts};mode='ATTI'
   flight=new Flight(physics);judge=new Judge(k,sceneOpts,sceneOpts.speed)
   const afloat=['hover','spin','eight','land'].includes(k)
   const challenge=['hover','spin','land'].includes(k)
@@ -70,7 +74,7 @@ function begin(k){
   if(k==='hover')flight.vel.x=sceneOpts.initialSpeed
   recorder=new Recorder(titles[k],sceneOpts,k);record=null
   wind=weather(sceneOpts);sticks=neutral;stepIndex=0
-  view.changeView(0);view.resetPath();hud.show(false,k==='exam');resetKeys()
+  view.resetPath();hud.show(false,k==='exam');resetKeys()
   controls.update(0,true);capture();audio.tone()
   if(afloat&&opts.speed>0)toast('已在空中 · 注意'+windName(wind))
 }
@@ -131,7 +135,7 @@ function showLogs(){
 }
 function playRecord(r,back,from=0){
   switchTo('replay');replay=r;playTime=from;playing=true;rate=1;returnTo=back
-  view.changeView(r.kind==='demo'?3:1);view.resetPath()
+  view.rig.reset(r.kind==='demo'?3:1);view.resetPath()
   for(const a of r.frames)view.path(a[1],a[2],a[3])
   hud.show(true,false);$('#seek').max=r.duration;$('#seek').value=0
   setPlayIcon()
@@ -146,7 +150,7 @@ function playToggle(){
 }
 function stopReplay(){
   if(returnTo===result){
-    switchTo('flight');view.changeView(0);hud.show(false,kind==='exam');view.showPath();result()
+    switchTo('flight');hud.show(false,kind==='exam');view.showPath();result()
   }else{home();returnTo?.()}
 }
 function startPaper(full){
@@ -179,7 +183,7 @@ function station(exam){
 }
 function camera(){
   if(kind==='exam'&&state==='flight'){toast('模拟考试锁定地面目视');return}
-  view.changeView((view.view+1)%views.length)
+  view.rig.reset((view.rig.index+1)%views.length)
 }
 const actions={
   home,leave,back:goBack,practice:()=>practice(resume),settings:()=>showSettings(),training:()=>{
@@ -207,11 +211,13 @@ function onClick(e){
 }
 document.addEventListener('click',onClick)
 document.addEventListener('pointerdown',()=>audio.init(),{once:true})
-$('#seek').oninput=e=>{playTime=+e.target.value;view.snap=true}
+$('#seek').oninput=e=>{playTime=+e.target.value;view.rig.snap=true}
 document.addEventListener('keydown',e=>{
   if(e.repeat||e.altKey||e.metaKey||e.ctrlKey||state==='station')return
   if(e.code==='Escape'){e.preventDefault();if(paused())goBack();else if(state!=='home')actions.pause();return}
-  if(paused()||state==='home')return
+  if(paused())return
+  if(e.code==='KeyV')view.rig.reset()
+  if(state==='home')return
   if(e.code==='KeyC')camera()
   if(e.code==='KeyH')minimal=!minimal
   if(e.code==='KeyM')actions.mute()
@@ -266,12 +272,12 @@ function frame(now){
     }
     f=sample(replay,playTime);w=f.wind;view.showPath(f.n)
     $('#seek').value=playTime;$('#duration').textContent=formatTime(playTime)+' / '+formatTime(replay.duration)
-    hud.update(f,null,playTime,f.sticks,w,f.mode,view.view,replay.title,replay.frames,f.n,settings,minimal,true,false)
+    hud.update(f,null,playTime,f.sticks,w,f.mode,view.rig,replay.title,replay.frames,f.n,settings,minimal,true,false)
   }else{
     f=flight
     settings={...opts,weather:sceneOpts.weather,eye:sceneOpts.eye,descent:sceneOpts.descent,pad:sceneOpts.pad}
     const r=recorder.record
-    hud.update(f,judge,judge.clock,sticks,w,mode,view.view,kind==='exam'?'模拟考试 · '+(judge.index+1)+' / 5':kind==='free'?'M6 · 美国手 MODE 2':'专项训练 · MODE 2',r.frames,r.frames.length,settings,minimal,false,kind==='exam')
+    hud.update(f,judge,judge.clock,sticks,w,mode,view.rig,kind==='exam'?'模拟考试 · '+(judge.index+1)+' / 5':kind==='free'?'M6 · 美国手 MODE 2':'专项训练 · MODE 2',r.frames,r.frames.length,settings,minimal,false,kind==='exam')
   }
   if(!paused()||now-lastDraw>170){
     view.render(paused()?0:dt,clock,state,f,w,settings,judge,kind!=='exam'&&!minimal)
