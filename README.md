@@ -6,6 +6,8 @@
 
 ## 直接运行
 
+完整工程可双击根目录的 `index.html`，它和 `src/index.html` 都会自动打开 `dist/index.html`。单独下载或复制时只选 `dist/index.html`。旧版本中 `src/index.html` 是空模板，直接打开会停在白底的“正在准备飞行场地”。
+
 双击 [dist/index.html](dist/index.html)，建议使用开启硬件加速、支持 WebGL 2 的桌面 Chrome 或 Edge。建议窗口至少 1280 × 720。可以只复制这个 HTML 到另一台电脑离线运行。无需 npm、账号、服务器或 CDN。浏览器可能在首次点击后才启用音效。设置、设备映射与近期记录保存在浏览器，移动文件、更换浏览器或清除站点数据后可能需要重新校准。
 
 ## 首次练习

@@ -8,7 +8,11 @@ const bundle = await build({
 const js=bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const css=['style','station','controls'].map(n=>fs.readFileSync('src/'+n+'.css','utf8')).join('\n')
 const license=fs.readFileSync('node_modules/three/LICENSE','utf8')
-const html=fs.readFileSync('src/index.html','utf8').replace('<!--CSS-->',()=>'<style>'+css+'</style>')
+const template=fs.readFileSync('src/shell.html.in','utf8')
+if(!template.includes('<!--CSS-->')||!template.includes('<!--GAME-->')){
+  throw new Error('页面模板缺少样式或脚本插入点，已停止构建。')
+}
+const html=template.replace('<!--CSS-->',()=>'<style>'+css+'</style>')
   .replace('<!--GAME-->',()=>'<script>'+js+'</script>\n<!--\nThree.js\n'+license+'\n-->')
 fs.mkdirSync('dist',{recursive:true})
 fs.writeFileSync('dist/index.html',html)

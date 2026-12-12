@@ -20,8 +20,17 @@ const hold=async(a,t)=>{await p.keyboard.down(a);await p.waitForTimeout(t);await
 const metrics=()=>p.locator('#telemetry b').evaluateAll(nodes=>nodes.map(x=>Number(x.textContent)))
 const wait=ms=>p.waitForTimeout(ms)
 try{
+  const gameURL=pathToFileURL('dist/index.html').href
+  for(const file of ['index.html','src/index.html']){
+    await p.goto(pathToFileURL(file).href,{waitUntil:'commit'})
+    await p.waitForURL(gameURL)
+    await p.locator('#home').waitFor()
+    assert.equal(await p.isVisible('#loading'),false)
+    assert.equal(await p.locator('#world').evaluate(c=>getComputedStyle(c).position),'fixed')
+    console.log(file,'opened the bundled menu')
+  }
   const t0=Date.now()
-  await p.goto(pathToFileURL('dist/index.html').href)
+  await p.goto(gameURL)
   await p.locator('#home').waitFor()
   stats.readyMs=Date.now()-t0
   await wait(1400)
