@@ -171,7 +171,8 @@ export function createField (scene, renderer) {
     }
     env.uTime.value = time
     env.uWind.value.set(wind.x,wind.z)
-    ground.blades.visible = quality !== 'low' && (focus?.y || 0) < 9
+    // Blade detail fades with camera distance, independent of aircraft height.
+    ground.blades.visible = quality !== 'low'
     ground.blades.geometry.setDrawRange(0, quality === 'high' ? Infinity : 28500)
     rain.geometry.setDrawRange(0, quality === 'low' ? 1400 : 4200)
     // 近距离使用小正交视锥，对齐光线追踪飞行器及其投影，保留旋翼和脚架的细节。

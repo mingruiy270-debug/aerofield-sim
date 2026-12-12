@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { landingTexture, paintShader } from './paint.js'
 
 const tau = Math.PI*2
 
@@ -103,7 +104,7 @@ export function makeRidges (scene,rand,env) {
 
 function makeBlades(scene,rand,env) {
   // 起降点附近生成短草尖。远处靠纹理、地色和条带表现，避免亚像素闪烁。
-  const vertices = [], colors = []
+  const vertices = [], colors = [], roots = []
   const tip = new T.Color()
   for (let i=0; i<18600; i++) {
     const az = rand()*tau, radius = 1.57+Math.pow(rand(),1.27)*7
@@ -111,20 +112,23 @@ function makeBlades(scene,rand,env) {
     const w = .003+rand()*.004, h = (.009+rand()*.039) * Math.min(1,(8.58-radius)*.35)
     const lean = .027*(rand()-.32)
     vertices.push(x-w,0,z, x+w,0,z+w*.7, x+lean,h,z+lean*.4)
+    roots.push(x,z, x,z, x,z)
     tip.set(rand()<.19?0xbab159:0x89ae5c).multiplyScalar(.62+rand()*.9)
     colors.push(.078,.133,.033, .080,.131,.024, tip.r,tip.g,tip.b)
   }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
+  geometry.setAttribute('bladeRoot',new T.Float32BufferAttribute(roots,2))
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors,3))
   geometry.setAttribute('normal', new T.Float32BufferAttribute(Float32Array.from({length:vertices.length},(_,i)=>i%3===1?1:0),3))
   const material = new T.MeshLambertMaterial({ vertexColors:true, side:T.DoubleSide })
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,env)
-    shader.vertexShader = 'uniform float uTime; uniform vec2 uWind;\n' + shader.vertexShader.replace('#include <begin_vertex>',`
-      vec3 transformed = position;
-      transformed.y = mix(position.y,-.004,smoothstep(4.,12.,length(cameraPosition - position)));
-      transformed.xz += uWind * position.y * (.034 + .015*sin(position.x*4. + position.z*2. + uTime*5.));
+    shader.vertexShader = 'attribute vec2 bladeRoot; uniform float uTime; uniform vec2 uWind;\n' + shader.vertexShader.replace('#include <begin_vertex>',`
+      vec3 root = vec3(bladeRoot.x,0.,bladeRoot.y);
+      float visibility = 1. - smoothstep(3.5,9.,length(cameraPosition - root));
+      vec3 transformed = mix(root,position,visibility);
+      transformed.xz += uWind * transformed.y * (.034 + .015*sin(position.x*4. + position.z*2. + uTime*5.));
     `)
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal = normalize(vNormal);')
   }
@@ -173,21 +177,30 @@ export function makeGround (scene, grass, rand, env) {
     ctx.fillRect(-1,-1,2,2)
     ctx.restore()
   }
+  const pad = landingTexture()
   const material = new T.MeshLambertMaterial({map:grass})
   material.onBeforeCompile = shader => {
     shader.uniforms.landTint = {value:mask}
+    shader.uniforms.landingPad = {value:pad}
     shader.uniforms.raininess = env.uRain
-    shader.fragmentShader = 'uniform sampler2D landTint; uniform float raininess;\n' + shader.fragmentShader.replace('#include <map_fragment>',`
-      vec2 meters = (vMapUv-.5)*vec2(1400.,-1400.);
+    shader.vertexShader = 'varying vec2 turfXZ;\n' + shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      turfXZ = position.xz;
+    `)
+    shader.fragmentShader = 'varying vec2 turfXZ; uniform sampler2D landTint; uniform float raininess;\n' + paintShader + shader.fragmentShader.replace('#include <map_fragment>',`
+      vec2 meters = turfXZ;
       vec2 localUV = meters/256.+.5;
       vec3 tint = texture2D(landTint,localUV).rgb;
       tint = mix(tint,vec3(.83,.78,.72),smoothstep(104.,127.,max(abs(meters.x),abs(meters.y))));
-      vec3 g1 = texture2D(map,meters*.435).rgb;
-      vec3 g2 = texture2D(map,meters*mat2(.109,.187,-.187,.109)).rgb;
+      // Widen the mip footprint on receding grass, preserving near detail.
+      float extent = max(length(dFdx(meters)),length(dFdy(meters)));
+      float bias = mix(.18,1.20,smoothstep(.006,.050,extent));
+      vec3 g1 = texture2D(map,meters*.435,bias).rgb;
+      vec3 g2 = texture2D(map,meters*mat2(.109,.187,-.187,.109),bias).rgb;
       vec3 grass = mix(g1,g2,.35);
       grass = mix(vec3(dot(grass,vec3(.28,.61,.11))),grass,1.27);
       grass = max(grass,vec3(.02)) * vec3(.46,1.07,.93);
-      diffuseColor.rgb *= grass * tint * (1.-raininess*.24);
+      diffuseColor.rgb *= paintCourse(meters,grass * tint * (1.-raininess*.24));
     `)
   }
   const field = new T.Mesh(new T.PlaneGeometry(1400,1400).rotateX(-Math.PI*.5),material)

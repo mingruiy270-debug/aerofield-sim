@@ -279,7 +279,7 @@ function frame(now){
     const r=recorder.record
     hud.update(f,judge,judge.clock,sticks,w,mode,view.rig,kind==='exam'?'模拟考试 · '+(judge.index+1)+' / 5':kind==='free'?'M6 · 美国手 MODE 2':'专项训练 · MODE 2',r.frames,r.frames.length,settings,minimal,false,kind==='exam')
   }
-  if(!paused()||now-lastDraw>170){
+  if(!paused()||view.needsResize||now-lastDraw>170){
     view.render(paused()?0:dt,clock,state,f,w,settings,judge,kind!=='exam'&&!minimal)
     lastDraw=now
   }
@@ -289,10 +289,7 @@ function frame(now){
   if(delta>1400){
     const fps=frames*1000/delta
     if(opts.quality==='medium'&&!paused()&&delta<2200&&prevMeasure>0){
-      const old=view.res
-      if(fps<38)view.res=Math.max(.67,view.res-.1)
-      if(fps>56&&view.res<.98)view.res=Math.min(.98,view.res+.05)
-      if(old!==view.res)view.resize()
+      view.adaptResolution(fps)
     }
     frames=0;prevMeasure=now
   }
