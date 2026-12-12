@@ -1,0 +1,9 @@
+node_modules/
+tmp/
+hosting/
+示例/
+.env
+.env.*
+.codex/
+.agents/
+*.log

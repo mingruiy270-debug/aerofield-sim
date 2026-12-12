@@ -1,0 +1,96 @@
+.rc-config {
+  --rc-color: #52e5c2;
+  --rc-text: #eaf6fa;
+  --rc-muted: #96abbc;
+  --rc-line: #c2e3f21c;
+  text-align: left;
+  color: var(--rc-text);
+  font: 13px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+.rc-config * { box-sizing: border-box; }
+.rc-config p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--rc-muted); }
+.rc-config button, .rc-config select {
+  appearance: auto;
+  background: #122636;
+  color: var(--rc-text);
+  border: 1px solid #7c9eb946;
+  border-radius: 5px;
+  height: 32px;
+  min-width: 0;
+  width: auto;
+  font: inherit;
+  text-align: center;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.rc-config button:not(:disabled):hover, .rc-config select:not(:disabled):hover {
+  background-color: #19394b;
+  border-color: var(--rc-color);
+  color: white;
+}
+.rc-config :disabled { cursor: default; opacity: .47; }
+.rc-config input { margin: 0; cursor: pointer; accent-color: var(--rc-color); }
+.rc-config input[type=checkbox] { appearance: auto; width: 16px; height: 16px; justify-self: center; padding: 0; }
+.rc-config .rc-head { display: flex; align-items: center; gap: 12px; }
+.rc-config .rc-head select { flex: 1; text-align: left; }
+.rc-config .rc-tag, .rc-config .rc-status { color: var(--rc-color); font-weight: 600; white-space: nowrap; }
+.rc-config .rc-tag { font: bold 12px/1 Consolas, monospace; letter-spacing: .13em; }
+.rc-config .rc-status::before { content: ''; display: inline-block; margin: 0 7px 2px 0; border-radius: 50%; width: 6px; height: 6px; background: currentColor; }
+.rc-config .rc-wait { color: #ffc785; }
+.rc-config .rc-help { margin: 10px 0; overflow-wrap: anywhere; }
+.rc-config .rc-grid {
+  display: grid;
+  grid-template-columns: 1fr .9fr 1.2fr .7fr 3fr 1fr;
+  gap: 14px;
+  align-items: center;
+  text-align: center;
+}
+.rc-config .rc-grid > :first-child { text-align: left; }
+.rc-config .rc-columns { color: var(--rc-muted); font-size: 11px; padding: 6px 0; }
+.rc-config .rc-row { border-top: 1px solid var(--rc-line); padding: 6px 0; }
+.rc-config .rc-row select { padding: 0 4px; }
+.rc-config kbd, .rc-config output {
+  font: 13px/1.1 Consolas, monospace;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+.rc-config kbd { color: #bdd2e2; }
+.rc-config output { color: var(--rc-color); }
+.rc-config .rc-signal { display: flex; gap: 12px; align-items: center; }
+.rc-config .rc-meter { position: relative; height: 6px; flex: 1; background: #d6efff21; border-radius: 2px; }
+.rc-config .rc-meter::before { content: ''; position: absolute; top: -3px; bottom: -3px; width: 1px; left: 50%; background: #bfdbdf; }
+.rc-config .rc-meter i { position: absolute; left: 50%; width: 50%; height: 100%; background: var(--rc-color); transform: scaleX(0); transform-origin: left center; }
+.rc-config .rc-raw { display: flex; gap: 6px 14px; padding: 8px 0; flex-wrap: wrap; max-height: 74px; overflow-y: auto; }
+.rc-config .rc-raw b { color: var(--rc-muted); font: 11px Consolas, monospace; }
+.rc-config .rc-raw output { font-size: 12px; color: #cddfec; }
+.rc-config .rc-actions, .rc-config .rc-foot { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rc-line); }
+.rc-config .rc-actions button.rc-accent { color: #122f2c; font-weight: 650; background: var(--rc-color); border-color: transparent; }
+.rc-config .rc-actions button.rc-accent:not(:disabled):hover { background: #8affdd; }
+.rc-config .rc-message { color: #c6dae9; }
+.rc-config .rc-foot { justify-content: space-between; padding-bottom: 0; }
+.rc-config .rc-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 30px; margin: 6px 0 18px; }
+.rc-config .rc-controls label {
+  display: grid;
+  grid-template-columns: 103px minmax(50px, 1fr) 54px;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #d6e5ef;
+  font-size: 12px;
+}
+.rc-config .rc-controls output { text-align: right; }
+.rc-config .rc-controls input { width: 100%; min-width: 0; }
+@media(max-width: 680px) {
+  .rc-config .rc-controls { grid-template-columns: 1fr; }
+  .rc-config .rc-grid { grid-template-columns: 34px 42px 62px 30px 1fr 42px; gap: 5px; }
+  .rc-config .rc-signal { gap: 5px; }
+  .rc-config .rc-grid button { padding: 0 4px; }
+  .rc-config .rc-tag { display: none; }
+}

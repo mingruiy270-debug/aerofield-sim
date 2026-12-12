@@ -1,0 +1,102 @@
+.af-gcs {
+  --gs-ink:#eaf4f8; --gs-muted:#a0b6c5; --gs-stroke:#7fa7bd35; --gs-mint:#52e5c2;
+  position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(350px,26vw,470px);
+  grid-template-rows:clamp(64px,8vh,88px) minmax(0,1fr) clamp(68px,9vh,102px);
+  background:#0b1620; color:var(--gs-ink); text-align:left; font:clamp(13px,0.9vw,16px)/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums; letter-spacing:.01em; user-select:none; pointer-events:auto;
+  overflow:hidden; color-scheme:dark;
+}
+.af-gcs * {box-sizing:border-box}
+.af-gcs [hidden] {display:none!important}
+.af-gcs button,.af-gcs select,.af-gcs input:not([type=checkbox]) {
+  appearance:auto; display:inline-block; min-width:0; margin:0; border-radius:6px; padding:8px 11px;
+  border:1px solid var(--gs-stroke); background:#162733; color:var(--gs-ink); height:auto;
+  font:inherit; font-weight:500; line-height:1.4; box-shadow:none; letter-spacing:normal; text-transform:none
+}
+.af-gcs select,.af-gcs button {cursor:pointer}
+.af-gcs button {transition:background .15s,border-color .15s; white-space:nowrap; text-align:center}
+.af-gcs button:hover:not(:disabled),.af-gcs button.gs-current {background:#21404a; border-color:var(--gs-mint); color:var(--gs-mint)}
+.af-gcs button:disabled {opacity:.54; cursor:default}
+.af-gcs button.gs-primary {flex:1; background:var(--gs-mint); color:#062424; border:1px solid transparent; font-weight:700; padding:13px}
+.af-gcs button.gs-primary:hover:not(:disabled) {color:#042324; background:#89ffdb}
+.af-gcs :is(button,select,input,summary):focus-visible {outline:2px solid var(--gs-mint); outline-offset:2px}
+.af-gcs .gs-head {grid-column:1/-1; display:flex; align-items:center; gap:clamp(12px,2vw,36px); padding:0 2vw; border-bottom:1px solid var(--gs-stroke); background:#0c1a25}
+.af-gcs .gs-logo {display:flex; align-items:center; gap:12px; flex-shrink:0}
+.af-gcs .gs-logo b {font-size:1.15em; letter-spacing:.06em}
+.af-gcs .gs-logo svg {color:var(--gs-mint)}
+.af-gcs .gs-logo small {display:block; letter-spacing:.14em; font-size:.8em; color:var(--gs-muted)}
+.af-gcs .gs-head nav {position:static; display:flex; justify-content:center; flex:1; height:100%; color:#7f97aa; gap:2vw}
+.af-gcs .gs-head nav span {display:flex; align-items:center; white-space:nowrap; padding:0 7px; border-bottom:2px solid transparent}
+.af-gcs .gs-head nav span.gs-current {color:var(--gs-mint); border-color:currentColor}
+.af-gcs .gs-head nav span.gs-past {color:#d6e0e7}
+.af-gcs .gs-time {color:var(--gs-mint); font:600 1.65em/1 Consolas,monospace; letter-spacing:.05em; margin-left:auto}
+.af-gcs .gs-time.gs-warn {color:#ffb36b}
+.af-gcs .gs-chart {position:relative; min-width:0; min-height:0; overflow:hidden; isolation:isolate}
+.af-gcs .gs-chart canvas {position:absolute; inset:0; display:block; touch-action:none; width:100%; height:100%; max-width:none; max-height:none; pointer-events:auto}
+.af-gcs .gs-maptools {position:absolute; top:34px; left:34px; display:flex; gap:4px; padding:4px; background:#071824dd; border:1px solid var(--gs-stroke); border-radius:8px}
+.af-gcs .gs-maptools button {font-size:.94em; background:none; border-color:transparent; padding:6px 9px}
+.af-gcs .gs-mapnote {position:absolute; right:19px; bottom:14px; font-size:.91em; color:#b2c4ce; border-radius:5px; background:#091b27d9; padding:6px 12px; pointer-events:none}
+.af-gcs .gs-alert {position:absolute; bottom:65px; left:50%; transform:translateX(-50%); padding:11px 18px; background:#37281bee; color:#ffd6a4; border:1px solid #ffb06877; border-radius:7px; pointer-events:none; text-align:center; box-shadow:0 8px 25px #060b124d}
+.af-gcs .gs-side {position:static; background:#101e29; padding:0; border:0; border-left:1px solid var(--gs-stroke); display:flex; flex-direction:column; overflow:hidden; min-height:0; min-width:0}
+.af-gcs .gs-scroll {padding:clamp(18px,1.6vw,32px); overflow-y:auto; flex:1; scrollbar-width:thin; scrollbar-color:#385266 transparent}
+.af-gcs .gs-tag {font:bold .84em/1.4 Consolas,monospace; letter-spacing:.15em; color:var(--gs-mint)}
+.af-gcs h2 {font-size:1.55em; letter-spacing:.03em; font-weight:650; margin:6px 0 15px; line-height:1.4; color:var(--gs-ink)}
+.af-gcs h3 {font-size:1em; letter-spacing:.03em; margin:16px 0 7px; color:var(--gs-ink); font-weight:600}
+.af-gcs .gs-note {font-size:.98em; color:var(--gs-muted); margin:12px 0; line-height:1.75}
+.af-gcs .gs-check {cursor:pointer; display:flex; align-items:flex-start; gap:10px; font-size:.97em; font-weight:400; margin:0; padding:7px 0; color:#d4e1e7; line-height:1.5}
+.af-gcs input[type=checkbox] {appearance:auto; margin:.11em 0 0; width:16px; height:16px; accent-color:var(--gs-mint); flex-shrink:0; cursor:pointer}
+.af-gcs .gs-row {display:flex; align-items:flex-end; gap:8px; margin-bottom:10px}
+.af-gcs .gs-field {flex:1; display:block; min-width:0; margin:0; color:var(--gs-muted); font-size:.94em; line-height:1.6}
+.af-gcs .gs-field :is(select,input:not([type=checkbox])) {width:100%; display:block; margin:5px 0 0; background:#0b1822; color:var(--gs-ink); padding:8px}
+.af-gcs .gs-field input[readonly] {opacity:.64}
+.af-gcs .gs-field input[type=range] {accent-color:var(--gs-mint); padding:5px 0}
+.af-gcs .gs-field textarea {resize:vertical; width:100%; font:13px/1.4 Consolas,monospace; color:#c9dce7; background:#0b1822; border:1px solid var(--gs-stroke); padding:7px; border-radius:5px; user-select:text}
+.af-gcs .gs-options summary {cursor:pointer; color:var(--gs-mint); padding:4px 0}
+.af-gcs .gs-options[open] summary {margin-bottom:6px}
+.af-gcs .gs-options {border-bottom:1px solid var(--gs-stroke); padding-bottom:9px}
+.af-gcs .gs-actions {padding:15px clamp(18px,1.6vw,32px); border-top:1px solid var(--gs-stroke); display:flex; gap:10px; min-width:0; align-items:stretch}
+.af-gcs .gs-actions .gs-note {margin:0}
+.af-gcs .gs-wide {width:100%}
+.af-gcs .gs-descriptor {font-size:.91em; color:#b1d6e8; letter-spacing:.06em}
+.af-gcs .gs-next {color:#ffd09c; font-size:.96em}
+.af-gcs .gs-callout {background:#50382255; color:#ffc98f; border-left:3px solid #e79c58; padding:12px 15px; line-height:1.7; margin:15px 0; border-radius:0 5px 5px 0}
+.af-gcs .gs-editor {padding:12px 0 3px; margin:8px 0; border-block:1px solid var(--gs-stroke)}
+.af-gcs .gs-editor-head {display:flex; justify-content:space-between; gap:4px; align-items:center; color:#c8d9e2; margin-bottom:8px}
+.af-gcs .gs-editor-head span {font-size:.87em; color:var(--gs-mint)}
+.af-gcs .gs-nodes {display:flex; gap:5px; margin:10px 0}
+.af-gcs .gs-node {flex:1; min-width:0; max-width:44px; padding:6px 0; font:600 1em/1.4 Consolas,monospace}
+.af-gcs .gs-editbar {display:flex; gap:6px; margin:8px 0}
+.af-gcs .gs-editbar button {flex:1; font-size:.94em; padding:7px 6px}
+.af-gcs .gs-list {color:#bdd0dc; margin:10px 0; font-size:.95em}
+.af-gcs .gs-list div {padding:8px 0; border-bottom:1px solid var(--gs-stroke)}
+.af-gcs .gs-score {color:var(--gs-mint); font-size:2.3em; font-weight:700; line-height:1.2; margin:10px 0}
+.af-gcs .gs-score small {font-weight:400; font-size:.46em; color:var(--gs-muted)}
+.af-gcs .gs-telemetry {grid-column:1 / -1; display:flex; border-top:1px solid var(--gs-stroke); background:#0b1823; align-items:center; padding:0 1.7vw}
+.af-gcs .gs-metrics {display:flex; margin:18px 0}
+.af-gcs .gs-stat {flex:1; padding:0 1.5vw; border-left:1px solid var(--gs-stroke); min-width:0}
+.af-gcs .gs-stat:first-child {border:0; padding-left:0}
+.af-gcs .gs-stat strong {display:block; white-space:nowrap; font:600 1.42em/1.4 Consolas,"Microsoft YaHei UI",monospace; color:var(--gs-ink); overflow:hidden; text-overflow:ellipsis}
+.af-gcs .gs-stat:first-child strong,.af-gcs .gs-stat:last-child strong {font-size:1.12em; line-height:1.78; color:var(--gs-mint)}
+.af-gcs .gs-stat small {display:block; font-size:.82em; color:var(--gs-muted); letter-spacing:.05em}
+.af-gcs .gs-confirm {position:absolute; inset:0; display:grid; place-items:center; background:#040e1899; backdrop-filter:blur(5px)}
+.af-gcs .gs-confirm>div {width:min(92%,380px); border:1px solid var(--gs-stroke); border-radius:14px; padding:26px; background:#12222e}
+.af-gcs .gs-confirm .gs-row {align-items:stretch; margin:20px 0 0}
+.af-gcs .gs-confirm .gs-row button {flex:1}
+@media (max-height:800px) {
+  .af-gcs .gs-scroll {padding:14px 18px}
+  .af-gcs .gs-note {line-height:1.55; margin:8px 0}
+  .af-gcs .gs-check {padding:5px 0}
+  .af-gcs h2 {margin:3px 0 8px; font-size:1.38em}
+  .af-gcs .gs-actions {padding:12px 18px}
+  .af-gcs .gs-options {padding-bottom:5px}
+}
+@media (max-width:1080px) {
+  .af-gcs {grid-template-columns:minmax(0,1fr) 330px; font-size:12px}
+  .af-gcs .gs-head nav {gap:0}
+  .af-gcs .gs-head nav span {padding:0 4px}
+  .af-gcs .gs-mapnote {font-size:11px}
+}
+@media (max-width:840px) {
+  .af-gcs .gs-head nav span:not(.gs-current){display:none}
+  .af-gcs .gs-mapnote {display:none}
+}

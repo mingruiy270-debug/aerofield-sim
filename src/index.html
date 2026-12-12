@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#0b1822"><link rel="icon" href="data:,">
+<title>凌空 · AERO FIELD | 中型多旋翼飞行模拟</title>
+<!--CSS-->
+</head>
+<body>
+<canvas id="world" aria-label="无人机三维训练场"></canvas>
+<div id="loading"><div class="mono">AERO FIELD</div><strong>正在准备飞行场地</strong><i></i></div>
+<section id="home" hidden>
+  <header class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 64 46" fill="none"><path fill="currentColor" d="M0 22 32 3l32 19-8 6-24-14L8 28Z"/><path fill="currentColor" d="m12 31 20-12 20 12-8 5-12-7-12 7Z"/><path fill="#fff" d="m25 39 7-5 7 5-7 4Z"/></svg>
+      <strong>凌空</strong><b>AERO FIELD</b>
+    </div>
+    <nav class="tools">
+      <button data-act="controls" data-ico="pad" title="遥控器与校准"></button>
+      <button data-act="mute" title="环境声音"></button>
+      <button data-act="settings" data-ico="settings" title="模拟设置"></button>
+      <button data-act="screen" data-ico="expand" title="切换全屏"></button>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker"><i></i>CAAC &nbsp; / &nbsp; 中型多旋翼 &nbsp;·&nbsp; 超视距等级</p>
+    <h1>无人机飞行模拟</h1>
+    <nav id="modes">
+      <button data-act="free"><span data-ico="flight"></span>自由飞行 <em>FREE FLIGHT</em></button>
+      <button data-act="practice"><span data-ico="focus"></span>专项训练 <em>TRAINING</em></button>
+      <button data-act="exam"><span data-ico="list"></span>模拟考试 <em>EXAM</em></button>
+      <button data-act="station"><span data-ico="map"></span>地面站 <em>GCS</em></button>
+      <button data-act="logs"><span data-ico="history"></span>飞行记录 <em>REPLAY</em></button>
+    </nav>
+  </main>
+  <aside id="modelInfo">
+    <div><b>M6</b><span>六旋翼教练机</span></div><p id="spec"></p>
+  </aside>
+  <footer class="bar">
+    <div><button data-act="help"><span data-ico="book"></span> 操作指南</button><i></i><button data-act="controls"><span id="source">键盘</span> · 美国手 Mode 2</button></div>
+    <button data-act="settings" id="conditions"></button>
+  </footer>
+</section>
+<section id="hud" hidden>
+  <div class="inbar">
+    <div class="glass status"><button data-act="pause" title="暂停 / Esc" data-ico="pause"></button><b id="mode"></b><i></i><span id="time" class="mono"></span><span class="rec"></span></div>
+    <canvas id="tape" width="740" height="92"></canvas>
+    <div class="glass status"><button data-act="camera" id="camera"></button><i></i><button data-act="mute" title="声音"></button><button data-act="help" data-ico="help" title="指南"></button><button data-act="screen" data-ico="expand" title="全屏"></button></div>
+  </div>
+  <section id="goal" class="glass">
+    <small id="category"></small><h2 id="phase"></h2>
+    <p id="instruction"></p><div id="track"><i></i></div><div id="stats"></div>
+  </section>
+  <section id="radar" class="glass"><div><span>航迹</span><span id="wind"></span></div><canvas id="scope" width="504" height="332"></canvas></section>
+  <div id="sticks"></div>
+  <div id="telemetry" class="glass"></div>
+  <div id="hotkeys"></div>
+  <div id="warning" hidden></div>
+  <div id="playbar" class="glass" hidden><button data-act="play"></button><input type="range" min="0" max="100" step=".001" id="seek" aria-label="回放进度"><span class="mono" id="duration"></span><button data-act="speed"></button><button data-act="leaveReplay">结束回放</button></div>
+</section>
+<div id="modal" hidden><article id="dialog" role="dialog" aria-modal="true"></article></div>
+<div id="station" hidden></div>
+<div id="toast" hidden></div>
+<!--GAME-->
+</body></html>
