@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "lang": "zh-CN",
+  "name": "凌空 · 无人机飞行模拟",
+  "short_name": "凌空飞行",
+  "description": "Yang 制作的中型六旋翼虚拟飞行训练器，支持美国手双摇杆和地面站练习。",
+  "background_color": "#0b1822",
+  "theme_color": "#0b1822",
+  "icons": [
+    {"src":"./field-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./field-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"./field-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

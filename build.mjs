@@ -6,7 +6,7 @@ const bundle = await build({
   loader:{'.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.woff2':'dataurl'}
 })
 const js=bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
-const css=['style','station','controls'].map(n=>fs.readFileSync('src/'+n+'.css','utf8')).join('\n')
+const css=['style','station','controls','mobile'].map(n=>fs.readFileSync('src/'+n+'.css','utf8')).join('\n')
 const license=fs.readFileSync('node_modules/three/LICENSE','utf8')
 const template=fs.readFileSync('src/shell.html.in','utf8')
 if(!template.includes('<!--CSS-->')||!template.includes('<!--GAME-->')){

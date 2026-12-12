@@ -6,4 +6,11 @@ hosting/
 .env.*
 .codex/
 .agents/
+local-android-key/
+release/
+*.keystore
+*.jks
+*.p12
+*.apk
+*.idsig
 *.log

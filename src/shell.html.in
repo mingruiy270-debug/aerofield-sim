@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="author" content="Yang">
 <meta name="theme-color" content="#0b1822"><link rel="icon" href="data:,">
 <title>凌空 · AERO FIELD | 中型多旋翼飞行模拟</title>
 <!--CSS-->
 </head>
 <body>
 <canvas id="world" aria-label="无人机三维训练场"></canvas>
-<div id="loading"><div class="mono">AERO FIELD</div><strong>正在准备飞行场地</strong><i></i></div>
+<div id="loading"><div class="mono">AERO FIELD</div><strong>正在准备飞行场地</strong><i></i><small>制作者 · Yang</small></div>
 <section id="home" hidden>
   <header class="bar">
     <div class="brand">
@@ -38,6 +39,7 @@
   </aside>
   <footer class="bar">
     <div><button data-act="help"><span data-ico="book"></span> 操作指南</button><i></i><button data-act="controls"><span id="source">键盘</span> · 美国手 Mode 2</button></div>
+    <span class="maker">制作者 <b>Yang</b></span>
     <button data-act="settings" id="conditions"></button>
   </footer>
 </section>
@@ -53,6 +55,11 @@
   </section>
   <section id="radar" class="glass"><div><span>航迹</span><span id="wind"></span></div><canvas id="scope" width="504" height="332"></canvas></section>
   <div id="sticks"></div>
+  <div id="touchTools">
+    <button data-act="fine" aria-pressed="false">精调</button>
+    <button data-act="position" hidden>切 GPS</button>
+    <button data-act="resetView">镜头复位</button>
+  </div>
   <div id="telemetry" class="glass"></div>
   <div id="hotkeys"></div>
   <div id="warning" hidden></div>

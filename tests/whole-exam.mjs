@@ -7,10 +7,11 @@ import assert from 'node:assert/strict'
 import {theory,questions} from '../src/quiz.js'
 import {makeDemo} from '../src/demo.js'
 import {training} from '../src/exam.js'
-const dir='tmp/whole'
+const phone=process.env.PHONE==='1'
+const dir=phone?'tmp/whole-phone':'tmp/whole'
 fs.mkdirSync(dir,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
-const p=await browser.newPage({viewport:{width:1280,height:720},offline:true})
+const p=await browser.newPage({viewport:phone?{width:844,height:390}:{width:1280,height:720},offline:true,isMobile:phone,hasTouch:phone})
 p.setDefaultTimeout(30000)
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
@@ -96,7 +97,7 @@ try{
   console.log('route',route)
   await p.evaluate(([x,n])=>window.goal=180+Math.atan2(x,n)*180/Math.PI,route.at(-1))
   const map=p.locator('.gs-chart canvas')
-  const {width:w,height:h}=await map.boundingBox(),sc=Math.max(.5,Math.min(w/384,(h-70)/255))
+  const {width:w,height:h}=await map.boundingBox(),sc=phone?Math.max(.5,Math.min(w/282,(h-42)/205)):Math.max(.5,Math.min(w/384,(h-70)/255))
   for(const [x,n] of route)await map.click({position:{x:w/2+x*sc,y:h/2-(n-76)*sc}})
   await p.locator('.gs-node').nth(1).click()
   await p.fill('[data-param=h]','40');await p.fill('[data-param=v]','6')

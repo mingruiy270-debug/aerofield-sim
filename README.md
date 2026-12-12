@@ -1,10 +1,16 @@
 # 凌空 · AERO FIELD
 
+制作者 **Yang**
+
 [在线开始飞行](https://mingruiy270-debug.github.io/aerofield-sim/)　·　[下载离线版 HTML](https://github.com/mingruiy270-debug/aerofield-sim/raw/refs/heads/main/dist/index.html)　·　[测试报告](docs/tests.md)
 
 面向中国大陆 CAAC 中型多旋翼超视距等级练习的独立网页模拟器。游戏中的 M6 六旋翼、飞行园区和题目为原创模拟。所有操作只作用于虚拟模型。实机教学和现场评判以授权教员、适用规章和考点要求为准。
 
 ## 直接运行
+
+**分享给别人**　电脑用户只需要 [dist/index.html](dist/index.html) 这一个文件。也可以直接转发[游戏网址](https://mingruiy270-debug.github.io/aerofield-sim/?v=yang-mobile)。无需发送工程目录或其他文件。个人设置和历史记录保存在各自的设备上。
+
+**手机或平板**　网页支持横屏双杆、精调、双指缩放及安装到主屏幕。Android 可另行构建离线 APK，安装包不请求网络或设备权限。详见[手机使用与打包说明](docs/mobile.md)。
 
 完整工程可双击根目录的 `index.html`，它和 `src/index.html` 都会自动打开 `dist/index.html`。单独下载或复制时只选 `dist/index.html`。旧版本中 `src/index.html` 是空模板，直接打开会停在白底的“正在准备飞行场地”。
 
@@ -71,6 +77,7 @@ node tests/whole-exam.mjs
 | src/exam.js、station.js | 飞行判定与独立地面站 |
 | src/airframe.js、field.js、landscape/、lens.js、view.js | 机体、园区、镜头、天气与渲染 |
 | src/hud.js、audio.js、record.js、analysis.js、demo.js | 飞行仪表、合成声音、回放与示范 |
+| src/touch.js、mobile.css、mobile/ | 双指操控、小屏适配、离线 Web App、Android 容器及构建脚本 |
 | tests/ | 数值、判定、操控可达性和浏览器联测 |
 
 [测试报告](docs/tests.md)记录测试环境、方式和未验证事项。

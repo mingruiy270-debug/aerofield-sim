@@ -58,12 +58,23 @@ export class CameraRig {
     this.elevation=clamp(this.elevation+dy*scale,lo,hi)
   }
   cancelDrag(){
+    if(this.touches){
+      for(const id of this.touches.keys()){
+        if(this.canvas.hasPointerCapture(id))this.canvas.releasePointerCapture(id)
+      }
+      this.touches.clear()
+    }
     const id=this.pointer?.id
     this.pointer=null
     if(id!=null&&this.canvas?.hasPointerCapture(id))this.canvas.releasePointerCapture(id)
   }
   connect(canvas){
     this.canvas=canvas
+    this.touches=new Map()
+    const separation=()=>{
+      const [a,b]=this.touches.values()
+      return Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))
+    }
     canvas.addEventListener('contextmenu',e=>e.preventDefault())
     canvas.addEventListener('auxclick',e=>e.preventDefault())
     canvas.addEventListener('wheel',e=>{
@@ -72,12 +83,28 @@ export class CameraRig {
       this.scroll(e.deltaY,e.deltaMode,canvas.clientHeight)
     },{passive:false})
     canvas.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'){
+        if(this.touches.size>=2)return
+        e.preventDefault();canvas.setPointerCapture(e.pointerId)
+        this.touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
+        if(this.touches.size===2){this.pointer=null;return}
+      }
       if(this.pointer||e.button>2||!e.isPrimary)return
       e.preventDefault()
       this.pointer={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,moved:false}
       canvas.setPointerCapture(e.pointerId)
     })
     canvas.addEventListener('pointermove',e=>{
+      if(this.touches.has(e.pointerId)){
+        const pinching=this.touches.size===2
+        const before=pinching?separation():1
+        this.touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
+        if(pinching){
+          const [min,max]=this.range
+          this.requested=clamp(this.requested*separation()/before,min,max)
+          return
+        }
+      }
       const p=this.pointer
       if(!p||p.id!==e.pointerId)return
       const dx=e.clientX-p.x,dy=e.clientY-p.y
@@ -86,13 +113,17 @@ export class CameraRig {
       this.rotate(dx,dy,canvas.clientHeight)
     })
     canvas.addEventListener('pointerup',e=>{
+      this.touches.delete(e.pointerId)
       const p=this.pointer
       if(!p||p.id!==e.pointerId)return
       if(!p.moved&&p.button===1)this.reset()
       else this.cancelDrag()
     })
     for(const event of ['pointercancel','lostpointercapture']){
-      canvas.addEventListener(event,e=>{if(this.pointer?.id===e.pointerId)this.cancelDrag()})
+      canvas.addEventListener(event,e=>{
+        this.touches.delete(e.pointerId)
+        if(this.pointer?.id===e.pointerId)this.cancelDrag()
+      })
     }
     canvas.addEventListener('dblclick',()=>this.reset())
     window.addEventListener('blur',()=>this.cancelDrag())
@@ -108,7 +139,8 @@ export class CameraRig {
     cam.zoom=1
     cam.up.set(0,1,0)
     if(this.menu){
-      const aspect=width/height,far=Math.max(3.9,8.14/aspect)
+      const aspect=width/height,portrait=aspect<.88
+      const far=Math.max(3.9,(portrait?5.7:8.14)/aspect)
       aim.set(0,1.16,0)
       cam.position.set(far*.16,1.08,far*.987)
       if(this.elevation){
@@ -117,7 +149,7 @@ export class CameraRig {
         cam.position.set(.16*Math.cos(elevation),Math.sin(elevation),.987*Math.cos(elevation)).multiplyScalar(far).add(aim)
       }
       cam.fov=36;cam.zoom=this.zoom
-      cam.setViewOffset(width,height,-width*(aspect>1.25?.152:.132),0,width,height)
+      cam.setViewOffset(width,height,portrait?0:-width*(aspect>1.25?.152:.132),portrait?height*.22:0,width,height)
     }else if(this.free||this.index===1){
       const follow=this.index===1
       const a=this.azimuth-(follow?f.yaw:0)

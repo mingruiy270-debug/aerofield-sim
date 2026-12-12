@@ -1,7 +1,7 @@
 import {$,$$,formatTime,icon} from './icons.js'
 import {deg,phases,limits} from './exam.js'
+import {TouchSticks,touchDevice} from './touch.js'
 const TAU=Math.PI*2
-const clamp=n=>Math.min(1,Math.max(-1,n))
 const txt=(selector,s)=>{const el=$(selector);if(el.textContent!==s)el.textContent=s}
 const compass=['北','东北','东','东南','南','西南','西','西北']
 const bearing=(x,z)=>(deg(Math.atan2(x,-z))+360)%360
@@ -10,20 +10,11 @@ export class Hud{
   constructor(){
     $('#telemetry').innerHTML=['高度','垂直速度','地速','距起降点'].map((n,i)=>'<div><small>'+n+'</small><b>0.0</b><em>'+(i===0||i===3?'m':'m/s')+'</em></div>').join('')
     this.values=$$('#telemetry b')
-    $('#sticks').innerHTML=[['W','S','A','D'],['↑','↓','←','→']].map(keys=>'<div class="stick"><i></i>'+keys.map(k=>'<span>'+k+'</span>').join('')+'</div>').join('')
-    this.touch={}
-    this.knobs=$$('.stick i')
-    $$('.stick').forEach((el,i)=>{
-      const [a,b]=i?['roll','pitch']:['yaw','throttle']
-      const move=e=>{
-        const r=el.getBoundingClientRect()
-        this.touch[a]=clamp(2*(e.clientX-r.left)/r.width-1)
-        this.touch[b]=clamp(1-2*(e.clientY-r.top)/r.height)
-      }
-      el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);move(e)}
-      el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)}
-      el.onlostpointercapture=()=>{delete this.touch[a];delete this.touch[b]}
-    })
+    this.sticks=new TouchSticks($('#sticks'))
+    if(touchDevice){
+      document.documentElement.classList.add('touch')
+      $('#goal').onclick=()=>$('#goal').classList.toggle('expanded')
+    }
   }
   show(replay,exam){
     $('#hud').classList.toggle('replaying',replay)
@@ -31,13 +22,16 @@ export class Hud{
     $('.status button').innerHTML=icon(replay?'close':'pause')
     $('#hotkeys').innerHTML='<kbd>Shift</kbd> 精调 '+(exam?'滚轮缩放 ':'<kbd>C</kbd> 视角　滚轮缩放 · 拖动环视 ')+'<kbd>V</kbd> 镜头复位 <kbd>H</kbd> 仪表 '+(exam?'':'<kbd>R</kbd> 重飞 ')+'<kbd>Esc</kbd> 暂停'
     $('#camera').title=exam?'地面目视已锁定，滚轮缩放，单击滚轮复位':'C 切换视角，滚轮缩放，按住拖动环视，单击滚轮复位'
-    this.touch={}
+    this.sticks.reset();this.sticks.fine=false
+    $('[data-act="fine"]').setAttribute('aria-pressed','false')
+    $('#touchTools').hidden=replay
+    $('#goal').classList.remove('expanded')
   }
   update(f,j,t,s,w,mode,view,name,frames,count,opts,minimal,replay,exam){
     const {x,y,z}=f.pos,speed=Math.hypot(f.vel.x,f.vel.z),d=Math.hypot(x,z)
     const phase=replay?f.phase:j.phase
     const help=!exam&&!minimal
-    $('#radar').hidden=!help||!opts.map;$('#sticks').hidden=minimal||!opts.sticks
+    $('#radar').hidden=!help||!opts.map;$('#sticks').hidden=!touchDevice&&(minimal||!opts.sticks)
     $('#telemetry').hidden=minimal;$('#hotkeys').hidden=minimal||replay
     $('#goal').hidden=minimal;$('#tape').hidden=minimal
     txt('#mode',mode);txt('#time',formatTime(t)); txt('#wind',windName(w))
@@ -82,15 +76,21 @@ export class Hud{
     }
     $('#track').hidden=phase==='free'||replay||exam
     $('#track i').style.width=(Math.max(0,Math.min(1,progress))*100)+'%'
+    if(touchDevice){
+      if(replay)guide='双指缩放，拖动环视，轻点右上角切换镜头。'
+      else if(phase==='free')guide=y<.06?'左杆上推起飞，回中定高。右杆移动，左杆左右转向。':mode==='ATTI'?'回中后仍会滑行。轻推反杆减速，点精调切换小杆量。':'GPS 辅助定位已开启。'
+      else if(phase==='spin')guide='左杆向左或右缓推，保持 5 至 30 秒匀速旋转一周，在接近终点时回中。'
+      else if(phase==='takeoff')guide='左杆上推至 '+j.cfg.height+' m，提前回中，保持稳定。'
+      else if(phase==='land')guide='对准 H 点，点亮精调，左杆下拉。接地垂速不超过 '+j.cfg.descent+' m/s。'
+      txt('[data-act="position"]',mode==='ATTI'?'切 GPS':'切 ATTI')
+    }
     txt('#category',name);txt('#phase',label);txt('#instruction',guide)
     $('#stats').style.whiteSpace='pre-line';txt('#stats',stats)
     const edge=Math.min(36-Math.abs(x),24-Math.abs(z),45-y)
-    const warning=edge<5?'接近训练区边界 · 余 '+edge.toFixed(1)+' m':(!replay&&y<.85&&f.vel.y<-opts.descent?'垂速过大 · 松杆或按 Shift 减速':'')
+    const warning=edge<5?'接近训练区边界 · 余 '+edge.toFixed(1)+' m':(!replay&&y<.85&&f.vel.y<-opts.descent?'垂速过大 · 松杆或切换精调':'')
     $('#warning').hidden=!warning;txt('#warning',warning)
     ;[y,Math.abs(f.vel.y)<.005?0:f.vel.y,speed,d].forEach((n,i)=>this.values[i].textContent=n.toFixed(i===1?2:1))
-    ;[[s.yaw,s.throttle],[s.roll,s.pitch]].forEach(([a,b],i)=>{
-      const k=this.knobs[i];k.style.left=(50+40*a)+'%';k.style.top=(50-40*b)+'%'
-    })
+    this.sticks.show(s)
     if(!minimal)this.tape(f.yaw)
     if(!$('#radar').hidden){
       const hold=['hover','spin','takeoff','land'].includes(phase)

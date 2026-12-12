@@ -1,4 +1,5 @@
 import { Flight } from './physics.js'
+import { TouchSticks, touchDevice } from './touch.js'
 
 // Map coordinates are local metres, east and north. The virtual home is (0, 0).
 const D = Math.PI / 180, H = { x:0, n:0 }
@@ -372,7 +373,7 @@ class Chart {
     this.dpr=Math.min(devicePixelRatio||1,2)
     this.el.width=Math.round(this.w*this.dpr)
     this.el.height=Math.round(this.h*this.dpr)
-    this.unit=Math.max(0.5,Math.min(this.w/384,(this.h-70)/255))
+    this.unit=touchDevice?Math.max(.5,Math.min(this.w/282,(this.h-42)/205)):Math.max(0.5,Math.min(this.w/384,(this.h-70)/255))
     this.c.setTransform(this.dpr,0,0,this.dpr,0,0)
   }
   fit() { this.x=0;this.n=76;this.zoom=1 }
@@ -505,13 +506,14 @@ class Chart {
 }
 
 function instruments(c,w,h,p) {
-  const r=Math.min(h*0.29,w*0.25)
+  const small=h<400
+  const r=Math.min(h*0.29,w*0.25,small?Math.max(34,(h-112)*.45):Infinity)
   const cx=w/2,cy=h*0.55
   const rad=c.createRadialGradient(cx,cy,0,cx,cy,w*0.65)
   rad.addColorStop(0,'#182f44')
   rad.addColorStop(1,'#09141e')
   c.fillStyle=rad;c.fillRect(0,0,w,h)
-  caption(c,cx,h*0.07,'位置信息丢失    /    ATTI    /    仅仪表',C.amber,14)
+  if(!small)caption(c,cx,h*0.07,'位置信息丢失    /    ATTI    /    仅仪表',C.amber,14)
   c.save();c.translate(cx,cy)
   disc(c,0,0,r+12,'#06121f','#49606f',2)
   c.save()
@@ -545,10 +547,10 @@ function instruments(c,w,h,p) {
     const v=10*Math.round(p.yaw/D/10)+i*10
     const x=(v-p.yaw/D)*r/45
     path(c,[[x,-r-30],[x,-r-24]],'#9dbfce')
-    if(Math.abs(x)>39)caption(c,x,-r-43,['N','E','S','W'][((v%360+360)%360)/90]||String((v%360+360)%360),'#a9bfd2',12)
+    if(Math.abs(x)>39&&(r>=122||i%2===0))caption(c,x,-r-43,['N','E','S','W'][((v%360+360)%360)/90]||String((v%360+360)%360),'#a9bfd2',12)
   }
   caption(c,0,-r-38,heading(p.yaw),C.dark,20,C.a)
-  caption(c,0,r+42,'俯仰 '+(-p.pitch/D).toFixed(1)+'°    横滚 '+(p.roll/D).toFixed(1)+'°    升降 '+p.vz.toFixed(1)+' m/s',C.white,13)
+  if(h-cy-r>27)caption(c,0,r+Math.min(42,h-cy-r-11),'俯仰 '+(-p.pitch/D).toFixed(1)+'°    横滚 '+(p.roll/D).toFixed(1)+'°    升降 '+p.vz.toFixed(1)+' m/s',C.white,13)
   c.restore()
 }
 
@@ -690,6 +692,10 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
       <div role="status" class="gs-alert" hidden></div>
     </div>
     <aside class="gs-side"></aside>
+    <div class="gs-pilot" hidden>
+      <div class="gs-sticks"></div>
+      <div class="gs-touchbar"><button data-do="fine" aria-pressed="false">精调</button><button data-do="land" class="gs-land">切 GPS 降落</button></div>
+    </div>
     <footer class="gs-telemetry">${['状态','航向','高度 m','地速 m/s','垂速 m/s','距 H m','操控输入'].map(t=>pill(t,'—')).join('')}</footer>
     <div class="gs-confirm" hidden><div><h2>退出地面站？</h2>
       ${note('本次地面站进度将丢失。'+(exam?'模拟考试计时继续。':''))}
@@ -701,6 +707,7 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
   const digits=[...host.querySelectorAll('.gs-telemetry strong')]
   const confirm=$('.gs-confirm'),timer=$('.gs-time')
   const abort=new AbortController()
+  const touch=touchDevice?new TouchSticks($('.gs-sticks')):null
   const ui={acks:new Set(),selected:-1,speed:1,options:false,playing:false,rate:4}
   let dispose=false,raf,stamp=performance.now(),previous='',lastLeg='',alarm=0,drift=0,drag=null,redraw=true
   const bind=(el,event,fn,options={})=>el.addEventListener(event,fn,{...options,signal:abort.signal})
@@ -730,6 +737,20 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
       return
     }
     const samePilot=manual(previous)&&manual(m.phase)
+    if(touch){
+      host.classList.toggle('gs-manual',manual(m.phase))
+      host.classList.toggle('gs-blind',m.phase==='blind')
+      $('.gs-pilot').hidden=!manual(m.phase)
+      $('.gs-land').hidden=m.phase!=='return'
+      if(!samePilot){
+        touch.reset();touch.fine=false
+        $('[data-do="fine"]').setAttribute('aria-pressed','false')
+      }
+      if(manual(m.phase)){
+        const hint={blind:'仅看仪表，30 秒内对正返航方向，保持 10 秒',return:'手动回场，距 H 15 m 内切 GPS',land:'保持在 H 附近，左杆下拉缓降'}
+        $('.gs-logo small').textContent=hint[m.phase]
+      }else $('.gs-logo small').textContent=exam?'AERO FIELD · 模拟考试':'AERO FIELD · 专项训练'
+    }
     previous=m.phase
     lastLeg=m.phase==='auto'?m.wp+':'+!!m.knot[0]?.lift:''
     warn.hidden=true
@@ -746,6 +767,7 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
   observer.observe(canvas)
   const cleanup=()=>{
     if(dispose)return
+    touch?.reset()
     dispose=true
     cancelAnimationFrame(raf)
     observer.disconnect()
@@ -755,6 +777,7 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     host.remove()
   }
   const exit=()=>{
+    touch?.reset()
     confirm.hidden=!confirm.hidden
     controls?.reset()
     if(!confirm.hidden)$('[data-do="cancel"]').focus()
@@ -764,6 +787,12 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     let error=''
     const has=(...items)=>items.every(item=>ui.acks.has(item))
     switch(key){
+      case 'fine':
+        if(touch){
+          touch.fine=!touch.fine
+          b.setAttribute('aria-pressed',String(touch.fine))
+        }
+        return
       case 'exit':case 'cancel':return exit()
       case 'leave':cleanup();return onExit()
       case 'finish':if(p==='review'||p==='report'){cleanup();return onComplete(m.result())}return
@@ -962,7 +991,9 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     if(confirm.hidden||exam) {
       m.tick(dt)
       const rate=m.phase==='auto'?ui.speed:1
-      const input=controls?.update(dt,manual(m.phase)&&confirm.hidden)
+      const raw=controls?.update(dt,manual(m.phase)&&confirm.hidden)
+      const input=touch&&manual(m.phase)&&confirm.hidden?touch.read(raw):raw
+      if(touch&&manual(m.phase)&&input)touch.show(input)
       if(active(m.phase)){
         const phase=m.phase
         drift+=Math.min(dt,0.25)*rate
@@ -993,7 +1024,7 @@ export function openStation(root,{exam=false,controls,config={},onComplete=()=>{
     display(timer,commands.includes(m.phase)?(blind&&m.left<=0?'归航中':clock(t)):active(m.phase)?clock(m.flightTime):'--:--')
     timer.classList.toggle('gs-warn',t>0&&t<=15)
     const vals=[phaseName[m.phase],heading(p.yaw),p.h.toFixed(1),p.v.toFixed(1),p.vz.toFixed(1),
-      blind?'—':range(p).toFixed(1),manual(m.phase)?controls?.source||'Mode 2':active(m.phase)?'AUTO':'待命']
+      blind?'—':range(p).toFixed(1),manual(m.phase)?(touch&&controls?.source==='键盘'?'触屏':controls?.source||'Mode 2'):active(m.phase)?'AUTO':'待命']
     digits.forEach((el,i)=>display(el,vals[i]))
     raf=requestAnimationFrame(loop)
   }

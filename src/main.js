@@ -12,6 +12,7 @@ import {AudioScene} from './audio.js'
 import {panel,btn,closePanel,goBack,practice,examIntro,help,setup,opts,physics,weatherNames,storeSettings} from './panels.js'
 import {papers,testPaper} from './paper.js'
 import {openStation} from './station.js'
+import {touchDevice} from './touch.js'
 
 const titles={free:'自由飞行',lift:'起飞与降落',spin:'360° 自旋',hover:'定点悬停',eight:'水平八字',land:'精准着陆',circuit:'五项连飞',exam:'模拟考试'}
 const fixed=1/120,neutral={throttle:0,yaw:0,pitch:0,roll:0}
@@ -48,11 +49,12 @@ function muteIcon(){
   $$('button[data-act="mute"]').forEach(b=>{b.innerHTML=icon(opts.muted?'mute':'sound');b.title=opts.muted?'打开声音':'关闭声音'})
 }
 function refreshHome(){
-  $('#source').textContent=controls.source
+  $('#source').textContent=sourceName()
   $('#spec').textContent='2.10 m 轴距  /  '+physics.mass.toFixed(1)+' kg 起飞质量'
   $('#conditions').innerHTML=icon('sun')+weatherNames[opts.weather]+'　'+icon('wind')+windName(weather(opts))
 }
-function resetKeys(){view.rig.cancelDrag();controls.reset();hud.touch={};accum=0;last=performance.now();document.activeElement?.blur()}
+function sourceName(){return touchDevice&&controls.source==='键盘'?'触屏':controls.source}
+function resetKeys(){view.rig.cancelDrag();controls.reset();hud.sticks.reset();accum=0;last=performance.now();document.activeElement?.blur()}
 function unpause(){closePanel();resetKeys();controls.update(0,true)}
 function resume(){if(state==='flight'||state==='replay')unpause();else{closePanel();refreshHome()}}
 function showSettings(tab=0,after){
@@ -75,6 +77,7 @@ function begin(k){
   recorder=new Recorder(titles[k],sceneOpts,k);record=null
   wind=weather(sceneOpts);sticks=neutral;stepIndex=0
   view.resetPath();hud.show(false,k==='exam');resetKeys()
+  $('[data-act="position"]').hidden=k!=='free'
   controls.update(0,true);capture();audio.tone()
   if(afloat&&opts.speed>0)toast('已在空中 · 注意'+windName(wind))
 }
@@ -95,7 +98,7 @@ function pause(){
   if(state!=='flight'||judge.done)return
   resetKeys()
   panel('飞行暂停',titles[kind]+'  /  '+formatTime(judge.clock),
-    '<p>'+phases[judge.phase]+'　·　'+mode+'　·　'+windName(wind)+'</p><div class="notice">高度 '+flight.pos.y.toFixed(2)+' m　地速 '+Math.hypot(flight.vel.x,flight.vel.z).toFixed(2)+' m/s<br>输入设备　'+controls.source+'　/　美国手</div><div class="grid">'+btn('controls','通道与校准')+btn('help','操作指南')+(kind==='exam'?'':btn('settings','模拟设置')+btn('restart','重新飞行'))+'</div>',
+    '<p>'+phases[judge.phase]+'　·　'+mode+'　·　'+windName(wind)+'</p><div class="notice">高度 '+flight.pos.y.toFixed(2)+' m　地速 '+Math.hypot(flight.vel.x,flight.vel.z).toFixed(2)+' m/s<br>输入设备　'+sourceName()+'　/　美国手</div><div class="grid">'+btn('controls','通道与校准')+btn('help','操作指南')+(kind==='exam'?'':btn('settings','模拟设置')+btn('restart','重新飞行'))+'</div>',
     btn('end',kind==='exam'?'结束考试':'结束并保存')+btn('resume','继续飞行',true),unpause,true)
 }
 function endSession(){
@@ -185,7 +188,15 @@ function camera(){
   if(kind==='exam'&&state==='flight'){toast('模拟考试锁定地面目视');return}
   view.rig.reset((view.rig.index+1)%views.length)
 }
+function position(){
+  if(state!=='flight'||kind!=='free')return
+  mode=mode==='ATTI'?'GPS':'ATTI';toast(mode==='ATTI'?'ATTI · 保留水平惯性':'GPS · 水平位置辅助')
+}
 const actions={
+  position,resetView:()=>view.rig.reset(),fine:()=>{
+    hud.sticks.fine=!hud.sticks.fine
+    $('[data-act="fine"]').setAttribute('aria-pressed',String(hud.sticks.fine))
+  },
   home,leave,back:goBack,practice:()=>practice(resume),settings:()=>showSettings(),training:()=>{
     const practiceTab=!!$('[data-act="eight"]');showSettings(1,practiceTab?()=>practice(resume):showExam)
   },controls:()=>showSettings(3),help:()=>help(state==='flight'?pause:resume),
@@ -226,9 +237,7 @@ document.addEventListener('keydown',e=>{
   }
   if(state==='flight'){
     if(e.code==='KeyR'&&kind!=='exam')actions.restart()
-    if(e.code==='KeyG'&&kind==='free'){
-      mode=mode==='ATTI'?'GPS':'ATTI';toast(mode==='ATTI'?'ATTI · 保留水平惯性':'GPS · 水平位置辅助')
-    }
+    if(e.code==='KeyG')position()
   }
 })
 function blur(){
@@ -248,7 +257,7 @@ function frame(now){
   const isReplay=state==='replay',inHome=state==='home'
   let f=null,w=wind,settings=opts
   if(active){
-    sticks={...input,...hud.touch};accum+=dt
+    sticks=hud.sticks.read(input);accum+=dt
     while(accum>=fixed&&!judge.done){
       stepIndex++;wind=weather(sceneOpts,judge.clock);w=wind
       flight.step(fixed,sticks,w,mode)
@@ -296,6 +305,8 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 initIcons();muteIcon()
+if(navigator.userAgent.includes('AeroFieldApp/')||!document.documentElement.requestFullscreen)
+  $$('[data-act="screen"]').forEach(b=>b.hidden=true)
 try{
   view=new View($('#world'));home()
   $('#world').addEventListener('webglcontextlost',e=>{e.preventDefault();blur();toast('显卡上下文丢失，请稍候恢复',6000)})
